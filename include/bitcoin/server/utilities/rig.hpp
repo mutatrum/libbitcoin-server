@@ -118,6 +118,10 @@ public:
     double floor() const NOEXCEPT;
     void set_floor(double difficulty) NOEXCEPT;
 
+    /// The miner declared a nominal hash rate (direct rig, not intermediary).
+    bool declared_rate() const NOEXCEPT;
+    void set_declared_rate(bool declared) NOEXCEPT;
+
     /// Set the difficulty, at or above the floor and the minimum, and reset
     /// the retarget window, false if unchanged.
     bool suggest(double difficulty, double minimum) NOEXCEPT;
@@ -151,6 +155,9 @@ public:
     /// Shares accepted within the retarget window.
     size_t shares() const NOEXCEPT;
 
+    /// Minimum observed share hash difficulty within the retarget window.
+    double observed_minimum() const NOEXCEPT;
+
     /// Seconds since the retarget window opened.
     double elapsed() const NOEXCEPT;
     void reset_window() NOEXCEPT;
@@ -169,10 +176,12 @@ private:
     double difficulty_;
     double floor_{};
     double notified_{};
+    double observed_minimum_{};
     uint64_t accepted_{};
     size_t shares_{};
     uint32_t next_{};
     uint32_t superseded_{};
+    bool declared_rate_{};
 };
 
 } // namespace server

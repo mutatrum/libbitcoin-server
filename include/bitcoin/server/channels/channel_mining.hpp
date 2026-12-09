@@ -142,6 +142,12 @@ private:
     // Shares counted (or the share interval multiplied) before a retarget.
     static constexpr size_t retarget_shares = 16;
 
+    // Shares counted before evaluating the Pareto observed share-diff floor.
+    static constexpr size_t floor_ramp_shares = 4;
+
+    // Multiplier above current difficulty to trigger a Pareto floor ramp.
+    static constexpr double floor_ramp_factor = 2.5;
+
     // Share intervals without a share before the difficulty decays.
     static constexpr size_t decay_intervals = 4;
 

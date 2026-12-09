@@ -18,7 +18,9 @@
  */
 #include <bitcoin/server/utilities/rig.hpp>
 
+#include <cmath>
 #include <bitcoin/server/define.hpp>
+#include <bitcoin/server/utilities/stratum_v2.hpp>
 
 namespace libbitcoin {
 namespace server {
@@ -168,6 +170,16 @@ void rig::set_floor(double difficulty) NOEXCEPT
     floor_ = difficulty;
 }
 
+bool rig::declared_rate() const NOEXCEPT
+{
+    return declared_rate_;
+}
+
+void rig::set_declared_rate(bool declared) NOEXCEPT
+{
+    declared_rate_ = declared;
+}
+
 double rig::notified() const NOEXCEPT
 {
     return notified_;
@@ -224,6 +236,11 @@ bool rig::accept(const hash_digest& hash) NOEXCEPT
     if (!hashes_.insert(hash).second)
         return false;
 
+    const auto difficulty = to_hash_difficulty(hash);
+    if (std::isfinite(difficulty) && difficulty > 0.0 &&
+        (observed_minimum_ <= 0.0 || difficulty < observed_minimum_))
+        observed_minimum_ = difficulty;
+
     ++accepted_;
     ++shares_;
     return true;
@@ -239,6 +256,11 @@ size_t rig::shares() const NOEXCEPT
     return shares_;
 }
 
+double rig::observed_minimum() const NOEXCEPT
+{
+    return observed_minimum_;
+}
+
 double rig::elapsed() const NOEXCEPT
 {
     using seconds = std::chrono::duration<double>;
@@ -248,6 +270,7 @@ double rig::elapsed() const NOEXCEPT
 void rig::reset_window() NOEXCEPT
 {
     shares_ = zero;
+    observed_minimum_ = 0.0;
     window_ = network::steady_clock::now();
 }
 

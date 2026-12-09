@@ -616,21 +616,33 @@ void channel_mining::retarget(rig& rig) NOEXCEPT
     const auto count = rig.shares();
     const auto elapsed = rig.elapsed();
     const auto target = to_floating(interval);
-    if (count < retarget_shares &&
+
+    // Unbiased Pareto floor estimator for undeclared/intermediary rigs
+    // filtering shares downstream at D_down >> D_up:
+    // E[min(H_i)] = D_down * N / (N - 1) => ((N - 1) / N) * min(H_i).
+    const auto minimum = rig.observed_minimum();
+    const auto observed_floor = (!rig.declared_rate() && minimum > 0.0 &&
+        count >= floor_ramp_shares && count > 1) ?
+        minimum * (to_floating(count - 1) / to_floating(count)) : 0.0;
+    const auto floor_jump =
+        observed_floor >= rig.difficulty() * floor_ramp_factor;
+
+    if (!floor_jump && count < retarget_shares &&
         elapsed < target * to_floating(retarget_shares))
         return;
 
-    rig.reset_window();
     const auto observed = elapsed / to_floating(count);
     const auto ratio = observed > 0.0 ?
         std::clamp(target / observed, minimum_ratio, maximum_ratio) :
         maximum_ratio;
 
-    if (ratio > lower_dead_band && ratio < upper_dead_band)
+    if (!floor_jump && ratio > lower_dead_band && ratio < upper_dead_band)
         return;
 
-    const auto difficulty = std::max(floor(rig),
-        rig.difficulty() * ratio);
+    rig.reset_window();
+    auto difficulty = std::max(floor(rig), rig.difficulty() * ratio);
+    if (floor_jump && observed_floor > difficulty)
+        difficulty = observed_floor;
 
     if (difficulty == rig.difficulty())
         return;

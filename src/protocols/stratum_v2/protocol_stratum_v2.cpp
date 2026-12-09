@@ -155,6 +155,8 @@ bool protocol_stratum_v2::handle_receive_update_channel(const code& ec,
         rig->difficulty();
 
     rig->set_max_target(message->max_target);
+    if (message->nominal_hash_rate > 0.0)
+        rig->set_declared_rate(true);
     channel_->suggest(*rig, difficulty);
 
     // Maximum may lower target at unchanged difficulty.
@@ -215,6 +217,7 @@ void protocol_stratum_v2::open_channel(uint32_t request_id,
     const auto payee = options_.payout_address.empty() ? rig::party::miner :
         rig::party::pool;
     const auto rig = emplace_shared<v2_rig>(difficulty, id, standard);
+    rig->set_declared_rate(hash_rate > 0.0);
 
     // The worker's own address, none if its account is not one (pooled).
     chain::script own{};

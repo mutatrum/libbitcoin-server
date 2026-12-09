@@ -326,4 +326,25 @@ BC_AUTO_TEST_CASE(rig__to_worker__long_name__truncated)
     BC_REQUIRE_EQUAL(worker.label.size(), database::schema::worker::name);
 }
 
+BC_AUTO_TEST_CASE(rig__observed_minimum__tracks_lowest_diff_and_resets)
+{
+    server::rig channel{ 1.0 };
+    BC_REQUIRE_EQUAL(channel.observed_minimum(), 0.0);
+    BC_REQUIRE(!channel.declared_rate());
+
+    const auto high = server::to_target_hash(250.0);
+    const auto low = server::to_target_hash(100.0);
+    BC_REQUIRE(channel.accept(high));
+    BC_REQUIRE(channel.observed_minimum() > 240.0);
+    BC_REQUIRE(channel.accept(low));
+    BC_REQUIRE(channel.observed_minimum() > 99.0);
+    BC_REQUIRE(channel.observed_minimum() < 101.0);
+
+    channel.reset_window();
+    BC_REQUIRE_EQUAL(channel.observed_minimum(), 0.0);
+
+    channel.set_declared_rate(true);
+    BC_REQUIRE(channel.declared_rate());
+}
+
 BC_AUTO_TEST_SUITE_END()

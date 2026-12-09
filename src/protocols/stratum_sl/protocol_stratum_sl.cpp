@@ -116,6 +116,7 @@ bool protocol_stratum_sl::handle_receive_register_request(const code& ec,
     const auto difficulty = channel_->start_difficulty(static_cast<double>(
         message->nominal_hash_rate));
     const auto session = emplace_shared<sl_rig>(difficulty);
+    session->set_declared_rate(message->nominal_hash_rate > zero);
     session->targets.emplace_back(uint8_t{}, difficulty);
 
     // Miner outputs allocate the reward, otherwise the configured address.
